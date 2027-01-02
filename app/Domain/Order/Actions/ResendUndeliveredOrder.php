@@ -4,6 +4,8 @@ namespace App\Domain\Order\Actions;
 
 use App\Domain\Audit\Actions\RecordAuditLog;
 use App\Domain\Audit\Data\AuditEntry;
+use App\Domain\Courier\Enums\ShipmentStatusChangeSource;
+use App\Domain\Courier\Models\Shipment;
 use App\Domain\Inventory\Data\MovementContext;
 use App\Domain\Inventory\Enums\StockBucket;
 use App\Domain\Inventory\Enums\StockMovementType;
@@ -31,6 +33,7 @@ use App\Domain\Supplier\Models\SupplierFulfilmentCommitment;
 use App\Domain\Supplier\SupplierStockLedger;
 use App\Models\User;
 use App\Support\Money\Money;
+use App\Support\StatusHistory\StatusChange;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -87,6 +90,14 @@ class ResendUndeliveredOrder
         }
 
         return $this->database->transaction(function () use ($actor, $order, $charge, $responsibility, $split, $reason) {
+            // Its parcel before itself, as whatever a courier says about one locks them.
+            $parcel = Shipment::query()
+                ->where('order_id', $order->id)
+                ->where('status', '!=', OrderCourierStatus::Cancelled->value)
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
             /** @var Order $locked */
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
 
@@ -146,6 +157,16 @@ class ResendUndeliveredOrder
             // The courier's own failed attempt is retried the same way, when it says so.
             if ($locked->refresh()->courier_status === OrderCourierStatus::FailedDelivery) {
                 $this->courier->handle($locked, OrderCourierStatus::Assigned, $actor, $history);
+            }
+
+            // And so is its parcel, or what the courier says of it from here on is taken for
+            // old news of the failed attempt, and the order stands still (D167).
+            if ($parcel?->status === OrderCourierStatus::FailedDelivery) {
+                $parcel->transitionWithHistory(
+                    OrderCourierStatus::Assigned,
+                    new StatusChange(actorId: $actor->id, reason: $history),
+                    ['source' => ShipmentStatusChangeSource::Staff],
+                );
             }
 
             $this->audit->handle(new AuditEntry(

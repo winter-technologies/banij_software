@@ -61,12 +61,13 @@ class ShipmentLabelSnapshot
 
         $website = $order->website;
 
-        // A storefront order is its shop's; every other order is Banij's own.
+        // A storefront order, and the replacement an exchange of one sends, is its
+        // shop's; every other order is Banij's own.
         if ($order->source === OrderSource::Website && ! $website instanceof Website) {
             throw ShipmentLabelRefused::because('storefront_missing');
         }
 
-        $brand = $order->source === OrderSource::Website
+        $brand = $website instanceof Website && in_array($order->source, [OrderSource::Website, OrderSource::Exchange], true)
             ? $this->storeBrand($website)
             : $this->banijBrand();
 

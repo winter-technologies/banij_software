@@ -28,6 +28,8 @@ class RollUpOrderStatus
 {
     public function handle(Order $order): void
     {
+        $this->followReplacement($order);
+
         // "Send my stock to me" (2026-12-15): a wholesale order stays Paid, which never
         // rolls up to Delivered, yet its units leave the Partner's stock on delivery.
         // Keyed by line, so the next roll-up moves nothing twice.
@@ -55,6 +57,54 @@ class RollUpOrderStatus
                 StatusChange::bySystem('Fulfilled, delivered and paid.'),
                 OrderStatusChangeSource::System,
             );
+        }
+    }
+
+    /**
+     * An exchange's replacement is moved by its fulfilment and delivery, like a
+     * wholesale order, but lives on like a storefront one: whether it can be
+     * returned, exchanged again, reported damaged or still edited, and when its
+     * Partner hears it was sent, are all read from its own status. So that status
+     * follows its parcel (D167). Found 2027-01-02: it stayed Confirmed for good.
+     *
+     * Only ever forward, by moves the status map allows, and never out of a hold,
+     * a cancellation or the wait for the returned goods to be approved.
+     */
+    protected function followReplacement(Order $order): void
+    {
+        if (! $order->isExchange() || in_array($order->status, [OrderStatus::PendingConfirmation, OrderStatus::OnHold, OrderStatus::Cancelled], true)) {
+            return;
+        }
+
+        $target = match (true) {
+            $order->delivery_status === OrderDeliveryStatus::Delivered => OrderStatus::Delivered,
+            in_array($order->delivery_status, [
+                OrderDeliveryStatus::Shipped, OrderDeliveryStatus::InTransit, OrderDeliveryStatus::OutForDelivery,
+                OrderDeliveryStatus::PartiallyDelivered, OrderDeliveryStatus::FailedDelivery,
+            ], true) => OrderStatus::Shipped,
+            $order->fulfillment_status->isReadyForDispatch() => OrderStatus::ReadyForPickup,
+            in_array($order->fulfillment_status, [
+                OrderFulfillmentStatus::Processing, OrderFulfillmentStatus::Picking, OrderFulfillmentStatus::Packing,
+            ], true) => OrderStatus::Processing,
+            default => null,
+        };
+
+        $way = [OrderStatus::Processing, OrderStatus::Packing, OrderStatus::ReadyForPickup, OrderStatus::Shipped, OrderStatus::Delivered];
+        $goal = $target === null ? false : array_search($target, $way, true);
+
+        if ($goal === false) {
+            return;
+        }
+
+        for ($step = (int) array_search($order->status, [null, ...$way], true); $step <= $goal; $step++) {
+            // Delivered is the move below, which also counts its units as sold.
+            if ($way[$step] !== OrderStatus::Delivered && $order->canTransitionTo($way[$step])) {
+                $order->moveTo(
+                    $way[$step],
+                    StatusChange::bySystem('The replacement\'s parcel reached this step.'),
+                    OrderStatusChangeSource::System,
+                );
+            }
         }
     }
 }

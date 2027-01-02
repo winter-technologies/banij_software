@@ -21,7 +21,9 @@ return [
             'uncertain' => 'Booking outcome unknown',
         ],
         'refused' => [
-            'not_bookable_kind' => 'Only storefront and wholesale orders can be booked with a courier here.',
+            'not_bookable_kind' => 'Only storefront, wholesale and exchange orders can be booked with a courier here.',
+            'exchange_not_approved' => 'The returned products are not approved yet. Approve them in the exchange first, then book the courier.',
+            'exchange_unpaid' => 'The customer has not paid online for this exchange yet. Book the courier once the payment arrives.',
             'stored_purchase' => 'This purchase is kept at Banij Warehouse as the business\'s own stock, so there is nothing to send.',
             'wholesale_unpaid' => 'This wholesale order has not been paid for yet. Book the courier once its payment arrives.',
             'unsupported_currency' => 'Courier bookings are in Taka only.',

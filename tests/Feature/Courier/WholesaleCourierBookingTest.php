@@ -169,7 +169,7 @@ describe('booking', function () {
 
             return $order->refresh();
         }, 'Confirm this order'],
-        'it is another kind of order' => [fn () => Order::factory()->create(['source' => OrderSource::ManualEntry]), 'storefront and wholesale'],
+        'it is another kind of order' => [fn () => Order::factory()->create(['source' => OrderSource::ManualEntry]), 'storefront, wholesale and exchange'],
     ]);
 
     it('never books the same order twice', function () {

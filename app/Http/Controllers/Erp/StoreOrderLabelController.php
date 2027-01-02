@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 
 /**
  * A Partner printing the label for a parcel of one of their own Storefront's
- * orders.
+ * orders, or for the replacement an exchange of one sends.
  *
  * Self-scoped in the query: the order is looked up *within* the signed-in
  * Partner's account, and the shipment within that order. Anything else --
@@ -33,7 +33,7 @@ class StoreOrderLabelController extends Controller
         /** @var Order|null $record */
         $record = Order::query()
             ->where('public_id', $order)
-            ->where('source', OrderSource::Website->value)
+            ->whereIn('source', [OrderSource::Website->value, OrderSource::Exchange->value])
             ->where('business_account_id', $account->id)
             ->first();
 

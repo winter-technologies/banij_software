@@ -107,6 +107,12 @@ class DispatchGate
             return false;
         }
 
+        // A replacement holds no stock until the goods that came back are approved,
+        // and sends nothing once it is called off (D35).
+        if ($order->source === OrderSource::Exchange && in_array($order->status, [OrderStatus::PendingConfirmation, OrderStatus::Cancelled], true)) {
+            return false;
+        }
+
         // Stopped for a person: nothing is booked until it is let go on.
         if ($order->source !== OrderSource::Website && $order->status === OrderStatus::OnHold) {
             return false;
@@ -128,6 +134,11 @@ class DispatchGate
         // A wholesale order is Confirmed by its payment, which leaves the
         // fulfilment track where it started (found 2026-12-16: none could be booked).
         if ($order->status === OrderStatus::Paid && $order->fulfillment_status === OrderFulfillmentStatus::PendingReview) {
+            return true;
+        }
+
+        // So is a replacement, by the goods that came back being approved.
+        if ($order->source === OrderSource::Exchange && $order->status === OrderStatus::Confirmed && $order->fulfillment_status === OrderFulfillmentStatus::PendingReview) {
             return true;
         }
 
