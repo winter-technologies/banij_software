@@ -166,7 +166,10 @@ export default function CreateAccount({
                                             name="referral_code"
                                             autoComplete="off"
                                             placeholder={t(
-                                                'auth.register.referral_placeholder',
+                                                'placeholder.example',
+                                                {
+                                                    value: '7KQ4M9XT',
+                                                },
                                             )}
                                         />
                                     )}

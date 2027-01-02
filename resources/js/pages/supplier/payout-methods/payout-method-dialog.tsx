@@ -175,12 +175,12 @@ export default function PayoutMethodDialog({
                                             </option>
                                             <option value="savings">
                                                 {t(
-                                                    'supplier.payout_methods.account_types.savings',
+                                                    'payout.form.account_types.savings',
                                                 )}
                                             </option>
                                             <option value="current">
                                                 {t(
-                                                    'supplier.payout_methods.account_types.current',
+                                                    'payout.form.account_types.current',
                                                 )}
                                             </option>
                                         </NativeSelect>

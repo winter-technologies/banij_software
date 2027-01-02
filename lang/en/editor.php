@@ -20,6 +20,7 @@ return [
     'align_right' => 'Align right',
     'align_justify' => 'Justify',
     'link' => 'Link',
+    'link_prompt' => 'Link address (https://…, mailto:… or a page on the shop such as /contact)',
     'link_help' => 'A web address, mailto: or tel:. Empty removes the link.',
     'link_address' => 'Address',
     'link_save' => 'Save link',

@@ -143,3 +143,10 @@ Owner instruction (2026-12-31, "animation and smoothness consistent"): a colour 
 
 ## Filters stand beside the search when they all fit
 Owner instruction (2026-12-31, D155): on every list the filters stand on the search's own line when all of them fit there with the search at its full width (20rem). If not, all of them stay together on the next line; the search is never made small for them, and never some up and some down. `DataTable` does it by itself (`data-table-controls` and `data-table-filters` in `app.css`): hand it the controls and give a menu no fixed width, for it takes what it says and shares what is left, up to 13rem. The buttons at the end (Export, Columns) stay on the first line. What a filter button opens (More filters) goes in `UnderFilters`, on a full line of its own: inside the filters' box it would count as wide and send them down. A search row drawn by hand (the catalogue) follows the same rule: the filters in one `flex-auto` box beside a search of fixed width.
+
+## A name keeps its room beside the buttons, and every text is written
+Owner instruction (2027-01-02), after a product's name was crushed to "N…" on a phone 440px wide and looked fine at 390px: check a screen at several widths (360, 390, 440, 600, 768) and with a long name.
+
+- Words beside buttons or a status are `min-w-0 flex-1` in a `flex-wrap` row. `app.css` ("Words beside what will not shrink") gives them 10rem before the row wraps; set a `basis-*` only for another width. A page's title goes in `PageHeader`; a heading with a picture shows its name on two lines (`line-clamp-2`), with the buttons in a row under it on a phone.
+- The same block keeps a `grid` stack as wide as its holder and cuts an inline `truncate` at the edge. Do not patch either on one screen.
+- A key with no line in `lang/` shows itself on the screen. `EveryTextIsWrittenTest` fails on one named whole; a key put together from parts (`t(`x.${y}`)`) is not caught, so name the keys whole when there are only a few.

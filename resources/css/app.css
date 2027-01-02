@@ -726,10 +726,18 @@ option {
     height: 2.25rem;
 }
 
-/* The product page's own buying buttons keep their larger size. */
+/*
+ * The product page's own buying buttons keep their larger size. One that names
+ * a package takes a second line when the name is long, instead of running out
+ * of its own box.
+ */
 [data-slot='button'][data-tall] {
-    height: 2.75rem;
+    height: auto;
+    min-height: 2.75rem;
+    max-width: 100%;
     font-size: 0.9375rem;
+    white-space: normal;
+    text-wrap: balance;
 }
 
 [data-slot='button'].size-7,
@@ -1140,6 +1148,96 @@ body:has([data-slot='sheet-content'][data-full-phone][data-state='open'])
     [data-slot='page-container'] [data-slot='page-header-actions'] {
         margin-inline: -1rem;
         padding-inline: 1rem;
+    }
+}
+
+/*
+ * ==========================================================================
+ * Words beside what will not shrink
+ * ==========================================================================
+ *
+ * Four ways a long name broke a card on a phone, each put right here once for
+ * every screen (owner, 2027-01-02) rather than row by row. They are defaults:
+ * a screen that says otherwise still wins.
+ */
+
+/*
+ * A row that may wrap, with words that take the room left (`min-w-0 flex-1`)
+ * beside buttons or a status. `flex-1` starts those words from nothing, so the
+ * row always seemed to fit: it never wrapped, and the name was squeezed to
+ * "N…" with the buttons drawn over what was under it. The words now ask for
+ * 10rem, and what does not fit beside that goes to the next line. A screen
+ * that wants another width says so with its own `basis-*`.
+ */
+@layer utilities {
+    .flex-wrap > .flex-1.min-w-0:not([class*='basis-']) {
+        flex-basis: min(10rem, 100%);
+    }
+
+    @media (width < 40rem) {
+        .flex-wrap
+            > .max-sm\:flex-1:is(.min-w-0, .max-sm\:min-w-0):not(
+                [class*='basis-']
+            ) {
+            flex-basis: min(10rem, 100%);
+        }
+    }
+}
+
+/*
+ * A `fieldset` is the one box a browser never draws narrower than its longest
+ * line, so one long name or address in a form widened the whole form.
+ */
+@layer base {
+    fieldset {
+        min-width: 0;
+    }
+}
+
+@layer components {
+    /*
+     * Names meant to end in "…" inside a line of text. An inline element has no
+     * width to be cut at, so the name ran on past the edge of the screen.
+     */
+    :where(span, a, time, code, strong).truncate {
+        display: inline-block;
+        max-width: 100%;
+        vertical-align: bottom;
+    }
+
+    /*
+     * A stack (`grid` with no columns of its own) is as wide as what holds it.
+     * One long name in it, meant to end in "…", used to widen every card of
+     * the stack and push them off the side of the screen. On a phone that is
+     * every grid whose columns only begin on a wider screen. What holds no such
+     * name (a quantity box) keeps its own width.
+     */
+    :where(
+            .grid:not(
+                [class*='grid-cols-'],
+                [class*='grid-flow-col'],
+                [class*='auto-cols-']
+            )
+        )
+        > :where(.truncate, :has(.truncate)) {
+        min-width: 0;
+    }
+
+    @media (width < 40rem) {
+        :where(
+                .grid:not(
+                    [class^='grid-cols-'],
+                    [class*=' grid-cols-'],
+                    [class*='max-sm:grid-cols-'],
+                    [class*='max-md:grid-cols-'],
+                    [class*='max-lg:grid-cols-'],
+                    [class*='grid-flow-col'],
+                    [class*='auto-cols-']
+                )
+            )
+            > :where(.truncate, :has(.truncate)) {
+            min-width: 0;
+        }
     }
 }
 

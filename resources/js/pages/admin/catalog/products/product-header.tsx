@@ -42,6 +42,9 @@ type Props = {
  * which product this is and act on it, with everything else behind the tabs
  * below (new UI pass — visual only, no change to what saves, who may act, or
  * what each action does).
+ *
+ * On a phone the photo and the name have the card's width to themselves, and
+ * the buttons share a row under them, as in `PageHeader` (owner, 2027-01-02).
  */
 export default function ProductHeader({
     product,
@@ -87,7 +90,7 @@ export default function ProductHeader({
 
                 <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                        <h1 className="truncate text-lg font-semibold tracking-tight">
+                        <h1 className="line-clamp-2 text-lg leading-snug font-semibold tracking-tight break-words">
                             {editing
                                 ? product.name
                                 : t('catalog.products.create_title')}
@@ -104,7 +107,9 @@ export default function ProductHeader({
                     <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs">
                         {editing && <span>{product.sku}</span>}
                         {editing && category && (
-                            <span aria-hidden="true">·</span>
+                            <span aria-hidden="true" className="max-sm:hidden">
+                                ·
+                            </span>
                         )}
                         {category && (
                             <span className="font-sans">{category}</span>
@@ -112,7 +117,7 @@ export default function ProductHeader({
                     </p>
                 </div>
 
-                <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
+                <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>[data-slot=button]:not(.size-9)]:flex-1">
                     {duplicateUrl && (
                         <ConfirmButton
                             type="button"
