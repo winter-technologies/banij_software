@@ -20,6 +20,7 @@ return [
     'align_right' => 'ডানে সাজান',
     'align_justify' => 'দুই পাশে সমান',
     'link' => 'লিংক',
+    'link_prompt' => 'লিংকের ঠিকানা (https://…, mailto:… বা দোকানের পৃষ্ঠা যেমন /contact)',
     'link_help' => 'ওয়েব ঠিকানা, mailto: বা tel:। খালি রাখলে লিংক সরে যায়।',
     'link_address' => 'ঠিকানা',
     'link_save' => 'লিংক সংরক্ষণ',

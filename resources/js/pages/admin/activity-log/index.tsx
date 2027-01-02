@@ -635,7 +635,9 @@ function EntryRow({ entry, last }: { entry: ActivityEntry; last: boolean }) {
                 </div>
 
                 <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
-                    <span className="font-mono">{entry.action}</span>
+                    <span className="min-w-0 font-mono break-all">
+                        {entry.action}
+                    </span>
                     {entry.subject && <span>· {entry.subject}</span>}
                 </div>
 

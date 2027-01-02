@@ -871,6 +871,7 @@ return [
         'domain_activated' => 'The domain is now on the storefront.',
         'domain_suspended' => 'The domain has been taken off the storefront.',
         'settings_saved' => 'Your website settings have been saved.',
+        'sms_verification_saved' => 'The SMS code setting has been saved.',
         'product_selected' => 'The product has been added to your website.',
         'product_updated' => 'The product has been saved.',
         'product_published' => 'The product is now on sale.',

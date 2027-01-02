@@ -411,9 +411,11 @@ function PanelExtras({
                 ).map((row, index) => (
                     <li
                         key={index}
-                        className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3"
+                        className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 max-sm:flex-col"
                     >
-                        <span className="truncate font-mono">{row.action}</span>
+                        <span className="max-w-full truncate font-mono">
+                            {row.action}
+                        </span>
                         <span className="text-muted-foreground shrink-0">
                             {row.actor ?? t('dashboard.admin.system')} ·{' '}
                             {new Date(row.at).toLocaleString(locale, {

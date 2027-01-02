@@ -190,7 +190,7 @@ export default function SuppliersSection({ product, suppliers }: Props) {
                                                 ).toLocaleDateString(locale),
                                             })}
                                         </p>
-                                        <div className="flex items-center gap-1">
+                                        <div className="flex flex-wrap items-center gap-1">
                                             {offer.supplier && (
                                                 <Button
                                                     variant="ghost"

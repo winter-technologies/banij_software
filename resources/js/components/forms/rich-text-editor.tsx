@@ -59,6 +59,7 @@ type Props = {
 
 type Action = {
     key: string;
+    label: string;
     icon: LucideIcon;
     run: () => void;
 };
@@ -122,41 +123,63 @@ export default function RichTextEditor({
     };
 
     const actions: Action[] = [
-        { key: 'bold', icon: Bold, run: () => command('bold') },
-        { key: 'italic', icon: Italic, run: () => command('italic') },
-        { key: 'underline', icon: Underline, run: () => command('underline') },
+        {
+            key: 'bold',
+            label: t('editor.bold'),
+            icon: Bold,
+            run: () => command('bold'),
+        },
+        {
+            key: 'italic',
+            label: t('editor.italic'),
+            icon: Italic,
+            run: () => command('italic'),
+        },
+        {
+            key: 'underline',
+            label: t('editor.underline'),
+            icon: Underline,
+            run: () => command('underline'),
+        },
         {
             key: 'heading2',
+            label: t('editor.heading', { level: 2 }),
             icon: Heading2,
             run: () => command('formatBlock', 'h2'),
         },
         {
             key: 'heading3',
+            label: t('editor.heading', { level: 3 }),
             icon: Heading3,
             run: () => command('formatBlock', 'h3'),
         },
         {
             key: 'paragraph',
+            label: t('editor.paragraph'),
             icon: Pilcrow,
             run: () => command('formatBlock', 'p'),
         },
         {
             key: 'bullets',
+            label: t('editor.bullet_list'),
             icon: List,
             run: () => command('insertUnorderedList'),
         },
         {
             key: 'numbers',
+            label: t('editor.ordered_list'),
             icon: ListOrdered,
             run: () => command('insertOrderedList'),
         },
         {
             key: 'quote',
+            label: t('editor.quote'),
             icon: Quote,
             run: () => command('formatBlock', 'blockquote'),
         },
         {
             key: 'link',
+            label: t('editor.link'),
             icon: Link,
             run: () => {
                 const url = window.prompt(t('editor.link_prompt'), 'https://');
@@ -169,9 +192,15 @@ export default function RichTextEditor({
                 }
             },
         },
-        { key: 'unlink', icon: Unlink, run: () => command('unlink') },
+        {
+            key: 'unlink',
+            label: t('editor.unlink'),
+            icon: Unlink,
+            run: () => command('unlink'),
+        },
         {
             key: 'clear',
+            label: t('editor.clear_formatting'),
             icon: RemoveFormatting,
             run: () => command('removeFormat'),
         },
@@ -190,12 +219,12 @@ export default function RichTextEditor({
                 aria-controls={id}
                 className="border-input bg-muted/40 flex flex-wrap gap-0.5 border-b p-1"
             >
-                {actions.map(({ key, icon: Icon, run }) => (
+                {actions.map(({ key, label, icon: Icon, run }) => (
                     <button
                         key={key}
                         type="button"
-                        title={t(`editor.${key}`)}
-                        aria-label={t(`editor.${key}`)}
+                        title={label}
+                        aria-label={label}
                         // Keeps the selection in the editor while the button is pressed.
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={run}
