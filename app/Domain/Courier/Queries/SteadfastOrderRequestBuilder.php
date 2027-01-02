@@ -3,6 +3,8 @@
 namespace App\Domain\Courier\Queries;
 
 use App\Domain\Courier\Exceptions\CourierBookingRefused;
+use App\Domain\Order\Actions\SettleExchangeShare;
+use App\Domain\Order\Enums\OrderSource;
 use App\Domain\Order\Models\Order;
 use App\Integrations\Courier\Steadfast\SteadfastOrderRequest;
 use App\Support\Localization\MobileNumber;
@@ -13,9 +15,10 @@ use App\Support\Money\Money;
  * The booking request for an order, built **only** from what the order froze at
  * placement: its reference, who receives it ({@see ParcelRecipient}), the
  * shipping address snapshot and what it owes on delivery -- nothing, for a
- * wholesale order, which is paid before it is sent. Nothing is read from a live
- * customer or address record, so editing one later cannot change what a
- * booking says.
+ * wholesale order, which is paid before it is sent; for an exchange's
+ * replacement, what its customer still owes on the case, never the price of the
+ * goods. Nothing is read from a live customer or address record, so editing one
+ * later cannot change what a booking says.
  *
  * Refuses, with a safe translated message, rather than send Steadfast something
  * it would reject or misread -- a booking is a chargeable action.
@@ -24,6 +27,7 @@ class SteadfastOrderRequestBuilder
 {
     public function __construct(
         protected MobileNumber $numbers,
+        protected SettleExchangeShare $exchanges,
     ) {}
 
     /**
@@ -64,8 +68,18 @@ class SteadfastOrderRequestBuilder
             recipientName: $name,
             recipientPhone: $phone,
             recipientAddress: $this->address($street, $address),
-            codAmount: $order->isCashOnDelivery() ? $order->total : Money::zero(Currency::BDT),
+            codAmount: $this->codAmount($order),
         );
+    }
+
+    /** What the courier collects at the door. */
+    protected function codAmount(Order $order): Money
+    {
+        if ($order->source === OrderSource::Exchange) {
+            return $this->exchanges->codDue($order) ?? Money::zero(Currency::BDT);
+        }
+
+        return $order->isCashOnDelivery() ? $order->total : Money::zero(Currency::BDT);
     }
 
     /**

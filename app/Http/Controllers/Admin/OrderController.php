@@ -721,8 +721,8 @@ class OrderController extends Controller
             'exchange_origin' => $this->caseLinks->exchangeOriginForStaff($actor, $record),
             // The returns and exchanges on this order, each opening on its case page (D35).
             'cases' => app(AdminOrderCases::class)->forOrder($record, $actor),
-            // Staff open a return or an exchange on a delivered storefront order (D35, spec §6).
-            'open_case_url' => $record->source === OrderSource::Website
+            // Staff open a return or an exchange on a delivered storefront order, or on the replacement an exchange sent (D35, spec §6).
+            'open_case_url' => in_array($record->source, [OrderSource::Website, OrderSource::Exchange], true)
                 // Reached the customer; whether another case may still be asked for, the form says.
                 && in_array($record->stage, [OrderStage::Delivered, OrderStage::PartiallyDelivered, OrderStage::ExchangeRequested, OrderStage::Exchanged, OrderStage::Returned], true)
                 && ! $record->cameBackUndelivered()

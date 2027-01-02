@@ -10,7 +10,9 @@ use App\Domain\Courier\Models\CourierBookingAttempt;
 use App\Domain\Courier\Models\Shipment;
 use App\Domain\Notification\Actions\AnnounceCourierEvent;
 use App\Domain\Order\Enums\OrderCourierStatus;
+use App\Domain\Order\Enums\OrderSource;
 use App\Domain\Order\Models\Order;
+use App\Domain\Order\Models\OrderReturn;
 use App\Models\User;
 use App\Support\Money\Currency;
 use App\Support\Money\Money;
@@ -67,7 +69,7 @@ class RecordSteadfastBooking
             $shipment = $this->createShipment->handle(
                 $order,
                 $provider,
-                $order->delivery,
+                $this->deliveryCharge($order),
                 [[]],
                 $actor,
                 $trackingCode,
@@ -108,5 +110,18 @@ class RecordSteadfastBooking
 
             return $shipment;
         });
+    }
+
+    /**
+     * What the order's delivery costs: for an exchange's replacement the new
+     * delivery charged on its case, as the order itself charges none (D35).
+     */
+    protected function deliveryCharge(Order $order): Money
+    {
+        $case = $order->source === OrderSource::Exchange && $order->exchange_return_id !== null
+            ? OrderReturn::query()->find($order->exchange_return_id)
+            : null;
+
+        return $case->exchange_delivery_charge ?? $order->delivery;
     }
 }

@@ -18,7 +18,9 @@ use App\Domain\Billing\PaymentLinkTokens;
 use App\Domain\Cases\Queries\CaseEstimate;
 use App\Domain\Cases\Queries\CaseFinancials;
 use App\Domain\Cases\Queries\ExchangePaymentPanel;
+use App\Domain\Courier\Actions\BookSteadfastShipment;
 use App\Domain\Courier\Actions\CreateShipmentFromAllocations;
+use App\Domain\Courier\Enums\CourierBookingStatus;
 use App\Domain\Courier\Enums\CourierProviderCode;
 use App\Domain\Courier\Exceptions\CourierBookingRefused;
 use App\Domain\Courier\Models\CourierProvider;
@@ -146,6 +148,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+
+require_once __DIR__.'/../Courier/ShipmentLabelFixtures.php';
 
 /**
  * Exchanges (D35): one return case for the old goods, one replacement order for
@@ -2839,6 +2843,122 @@ describe('the estimate of a cheaper replacement', function () {
             ->and($estimate['estimated_total']['amount'])->toBe('28.00');
     });
 });
+
+describe('sending the replacement by courier', function () {
+    beforeEach(function () {
+        Http::preventStrayRequests();
+        shipmentLabelEnableSteadfast();
+        $this->admin = testPlatformStaff(PlatformRole::SuperAdmin);
+        $this->warehouse->forceFill([
+            'courier_contact_name' => 'Karim Dispatch',
+            'courier_phone' => '01800000001',
+            'return_address_line' => '12 Tejgaon Industrial Area',
+            'return_area' => 'Tejgaon',
+            'return_district' => 'Dhaka',
+            'return_postcode' => '1208',
+            'usable_for_courier_labels' => true,
+        ])->save();
+    });
+
+    it('moves from the orders list to Processing, booked and labelled as the shop\'s, and on to Delivered', function () {
+        $case = exAsk(exDeliveredOrder());
+        exAdvance($case, ReturnStatus::InspectionApproved);
+        $replacement = $case->refresh()->exchangeOrder->refresh();
+        exSteadfastBooks($replacement);
+
+        $this->actingAs($this->admin)->get(route('admin.orders.show', $replacement->public_id))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('order_steps.timeline.next_action.key', 'start_processing')
+                ->where('order_steps.timeline.booking.may_book', true)
+                ->where('order_steps.courier.can.book', true));
+
+        foreach (['start_processing' => OrderStage::Processing, 'mark_packed' => OrderStage::Packed, 'dispatch' => OrderStage::Shipped, 'out_for_delivery' => OrderStage::OutForDelivery, 'mark_delivered' => OrderStage::Delivered] as $step => $stage) {
+            $this->post(route('admin.orders.bulk.steps'), ['steps' => [$replacement->public_id => $step]])
+                ->assertInertiaFlash('bulk_result.refused', [])
+                ->assertInertiaFlash('bulk_result.changed', 1);
+
+            expect($replacement->refresh()->stage)->toBe($stage);
+        }
+
+        $parcel = Shipment::query()->where('order_id', $replacement->id)->sole();
+
+        // The same product swapped: nothing to collect, and the case's own new delivery.
+        expect($parcel->cod_amount?->toDecimal())->toBe('0.00')
+            ->and($parcel->delivery_charge->toDecimal())->toBe('80.00')
+            ->and($parcel->currentLabel?->store_name)->toBe('Ayesha Fashion')
+            ->and($parcel->currentLabel?->recipient_name)->toBe('Ayesha Rahman')
+            ->and($this->stock->refresh()->sold)->toBe(3)
+            ->and($this->stock->processing)->toBe(0);
+    });
+
+    it('has the courier collect what the customer still owes, never the price of the goods', function (Closure $prepare, string $collects) {
+        $case = $prepare->call($this);
+        $replacement = $case->refresh()->exchangeOrder->refresh();
+        exSteadfastBooks($replacement);
+
+        $attempt = app(BookSteadfastShipment::class)->handle($replacement, $this->admin);
+
+        Http::assertSent(fn (ClientRequest $request) => $request['invoice'] === $replacement->reference
+            && str_ends_with($request->body(), ',"cod_amount":'.$collects.'}'));
+
+        expect($attempt->status)->toBe(CourierBookingStatus::Booked)
+            ->and($attempt->shipment?->cod_amount?->toDecimal())->toBe($collects.'.00')
+            ->and($attempt->shipment?->currentLabel?->is_prepaid)->toBe($collects === '0');
+    })->with([
+        // 2 × ৳3,000 for 2 × ৳2,600.
+        'a dearer product' => [fn () => exDearerCase(), '800'],
+        'a dearer product, the delivery theirs too' => [fn () => exDearerCase(['bearer' => ExchangeDeliveryBearer::Customer]), '880'],
+        'a dearer product the shop was paid for' => [function () {
+            $case = exDearerCase();
+            app(RecordExchangeCollection::class)->handle($this->finance, $case, 'The customer paid the shop in cash, receipt 4471.');
+
+            return $case;
+        }, '0'],
+        'a dearer product paid online' => [function () {
+            $case = exDearerCase(['payment' => ExchangePaymentMethod::Online]);
+            $case->forceFill(['exchange_difference_state' => 'collected', 'exchange_collected_by' => 'gateway'])->save();
+
+            return $case;
+        }, '0'],
+        'a cheaper product' => [function () {
+            $cheaper = exOtherProduct('2000.00');
+            $case = exAsk(exDeliveredOrder(), options: ['replacements' => [$this->selection->product->sku => $cheaper->product->sku]]);
+
+            return exAdvance($case, ReturnStatus::InspectionApproved);
+        }, '0'],
+    ]);
+
+    it('is not booked while it may not be sent, and says why', function (Closure $prepare, string $reason) {
+        Http::fake();
+        $replacement = $prepare->call($this)->refresh()->exchangeOrder->refresh();
+
+        expect(fn () => app(BookSteadfastShipment::class)->handle($replacement, $this->admin))
+            ->toThrow(CourierBookingRefused::class, __("courier.booking.refused.{$reason}"));
+
+        Http::assertNothingSent();
+    })->with([
+        // Confirmed by hand before anybody looked at the goods: no stock is set aside for it.
+        'the goods are not approved yet' => [function () {
+            $case = exAsk(exDeliveredOrder());
+            $case->exchangeOrder->forceFill(['fulfillment_status' => OrderFulfillmentStatus::SourceAllocationPending])->save();
+
+            return $case;
+        }, 'exchange_not_approved'],
+        'its customer has not paid online yet' => [fn () => exDearerCase(['payment' => ExchangePaymentMethod::Online]), 'exchange_unpaid'],
+        'the exchange was refused' => [function () {
+            $case = exAsk(exDeliveredOrder());
+            app(DecideOrderReturn::class)->reject($this->manager, $case, 'The photos show ordinary wear.');
+
+            return $case;
+        }, 'not_dispatched'],
+    ]);
+});
+
+/** Steadfast answers a booking of this replacement; nothing reaches it. */
+function exSteadfastBooks(Order $replacement): void
+{
+    Http::fake([SHIPMENT_LABEL_STEADFAST.'/create_order' => Http::response(shipmentLabelSteadfastCreated($replacement))]);
+}
 
 /** An order as it was saved before zones were kept: no zone, its district named in text. */
 function exBeforeZones(Order $order, string $district): void

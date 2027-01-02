@@ -67,7 +67,7 @@ class ShipmentController extends Controller
         $status = $status === '' ? null : $status;
 
         $shipments = Shipment::query()
-            ->with(['order:id,public_id,reference,source', 'courierProvider:id,code,name', 'currentLabel:id,shipment_id,version'])
+            ->with(['order:id,public_id,reference,source,wholesale_destination', 'courierProvider:id,code,name', 'currentLabel:id,shipment_id,version'])
             ->when($status !== null, fn (Builder $query) => $query->where('status', $status))
             ->tap(fn ($query) => Search::in($query, $request->string('search')->toString(), [
                 Search::code('shipments.reference'),
@@ -114,7 +114,8 @@ class ShipmentController extends Controller
 
         $record = $this->shipment($shipment);
         $record->load([
-            'order:id,public_id,reference,status',
+            // Its kind and destination say whether its parcel gets a label (CourierBookability::ships()).
+            'order:id,public_id,reference,status,source,wholesale_destination',
             'courierProvider:id,code,name',
             'packages',
             'trackingEvents',

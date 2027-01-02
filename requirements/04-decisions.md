@@ -4350,6 +4350,22 @@ The nine steps and their order, the 22 statuses, activation only by a person (D3
 - **Zones, areas and product weights are shared.** So is the weight of a product with none recorded.
 - **As before:** orders already placed keep their charge, every change is a new dated rule and is audited, and a storefront is never told wholesale's figures.
 
+## D167 — An exchange's replacement is booked with the courier like any other order (2027-01-02) — **amends D35 and D50**
+
+**Asked for by the Project Owner on 2027-01-02,** with a picture of an exchange order that would not move: "Only storefront and wholesale orders can be booked with a courier here", "fix all these order issue from our banij software".
+
+- **Move to Processing books it,** from the orders list and the order's page, with whichever courier is the default, and its label is made with the booking.
+- **The courier collects what the customer still owes for the exchange,** never the price of the goods: nothing when it was paid online, when the shop was paid, or when nothing is owed.
+- **Only when it may be sent.** Before the returned products are approved, or while its customer has yet to pay online, it is not booked, and staff are told which of the two it is.
+- **Its label carries the shop's name,** as the label of the order it replaces did.
+- **Its own status follows its parcel,** up to Delivered. Until now it stayed Confirmed for good, so its units were never counted as sold, its Partner was not told it was sent, and it could not be returned, exchanged again or reported damaged.
+- **The Partner can print its label, and staff can open a return or an exchange on it,** as for a storefront order.
+
+**Then, the same day:** "fix any issues this kind of in the future in the order variants".
+
+- **Any order sent again after a failed delivery follows its courier again.** Its parcel stayed failed, so "in transit" was ignored and "delivered" waited for staff.
+- **Every kind of order is taken through its whole life by a test** (`OrderKindsJourneyTest`): held, booked, failed, sent again, delivered. A new kind of order cannot be added without its own journey and a decision on whether it ships.
+
 ## D154 — Tabs are a line under the open one (2026-12-31)
 
 **Chosen by the Project Owner on 2026-12-31** from five designs shown on the orders list: "make it line 1 for all the banij software where is this UI".

@@ -20,8 +20,8 @@ use App\Support\Money\Money;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * What an order's page shows about its courier booking: a storefront order, or
- * a wholesale order on its way to the business.
+ * What an order's page shows about its courier booking: a storefront order, a
+ * wholesale order on its way to the business, or an exchange's replacement.
  *
  * **Two payloads, deliberately different.** Staff get the booking state, the
  * consignment and tracking references, Steadfast's raw status beside Banij's own,
