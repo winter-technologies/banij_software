@@ -234,6 +234,11 @@ function orderKindTravels(Order $order, bool $withTrouble = true): Order
     $parcel = Shipment::query()->where('order_id', $order->id)->sole();
     expect($parcel->tracking_number)->not->toBeEmpty()->and($parcel->currentLabel)->not->toBeNull();
 
+    // Found 2027-01-02: the parcel's page did not load the order's kind, which its label depends on.
+    test()->get(route('admin.shipments.index'))->assertOk();
+    test()->get(route('admin.shipments.show', $parcel->public_id))
+        ->assertInertia(fn (Assert $page) => $page->where('label.can.print', true)->where('label.can.reissue', true));
+
     orderKindStep($order, 'mark_packed', OrderStage::Packed);
     orderKindStep($order, 'dispatch', OrderStage::Shipped);
     orderKindCourierSays($order, 'in-transit', OrderStage::Shipped);

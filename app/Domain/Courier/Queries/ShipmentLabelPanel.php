@@ -68,7 +68,7 @@ class ShipmentLabelPanel
         return Shipment::query()
             ->where('order_id', $order->id)
             ->where('status', '!=', OrderCourierStatus::Cancelled->value)
-            ->with(['currentLabel:id,shipment_id,version,parcel_number,parcel_count', 'order:id,source'])
+            ->with(['currentLabel:id,shipment_id,version,parcel_number,parcel_count', 'order:id,source,wholesale_destination'])
             ->orderBy('id')
             ->get()
             ->map(function (Shipment $shipment) use ($order): array {
